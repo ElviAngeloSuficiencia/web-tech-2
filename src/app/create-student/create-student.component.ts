@@ -1,67 +1,62 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import {
-  FormGroup,
-  FormControl,
-  Validators,
-  FormsModule,
-  ReactiveFormsModule,
-} from '@angular/forms';
-
+import { FormGroup, FormControl, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { StudentsService } from '../../services/students/students.service';
+import { Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
 import { CreateStudentPayload } from '../../models/student.model';
 
 @Component({
   selector: 'app-create-student',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './create-student.component.html',
   styleUrls: ['./create-student.component.scss'],
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
 })
 export class CreateStudentComponent {
-  private readonly router = inject(Router);
+
   private readonly studentsService = inject(StudentsService);
+  private readonly router = inject(Router);
 
-  // Reactive Form Group + Validators (matches exam)
-  public form = new FormGroup({
-    first_name: new FormControl('', [Validators.required]),
-    last_name: new FormControl('', [Validators.required]),
-    email: new FormControl('', [Validators.required, Validators.email]),
-    age: new FormControl('', [Validators.required]),
-    course: new FormControl('', [Validators.required]),
-    year_level: new FormControl('', [Validators.required]),
-    gpa: new FormControl('', [Validators.required]),
-  });
+public form = new FormGroup({
+  first_name: new FormControl('', Validators.required),
+  last_name: new FormControl('', Validators.required),
+  email: new FormControl('', [Validators.required, Validators.email]),
+  age: new FormControl('', Validators.required),
+  course: new FormControl('', Validators.required),
+  year_level: new FormControl('', Validators.required),
+  gpa: new FormControl('', Validators.required),
+  enrollment_status: new FormControl('', Validators.required),
+});
 
-  back() {
-    this.router.navigate(['/students']);
-  }
 
   public async createStudent(): Promise<void> {
+    if (this.form.invalid) {
+      console.log('Form invalid');
+      return;
+    }
+
+    const payload: CreateStudentPayload = {
+      first_name: this.form.value.first_name ?? '',
+      last_name: this.form.value.last_name ?? '',
+      email: this.form.value.email ?? '',
+      age: Number(this.form.value.age),
+      course: this.form.value.course ?? '',
+      year_level: Number(this.form.value.year_level),
+      gpa: Number(this.form.value.gpa),
+      enrollment_status: 'Active', // number type
+    };
+
     try {
-      if (this.form.invalid) {
-        this.form.markAllAsTouched(); // so errors show
-        return;
-      }
-
-      const payload: CreateStudentPayload = {
-        first_name: this.form.value.first_name ?? '',
-        last_name: this.form.value.last_name ?? '',
-        email: this.form.value.email ?? '',
-        age: this.form.value.age ? Number(this.form.value.age) : 0,
-        course: this.form.value.course ?? '',
-        year_level: this.form.value.year_level ? Number(this.form.value.year_level) : 0,
-        gpa: this.form.value.gpa ? Number(this.form.value.gpa) : 0,
-        enrollment_status: 'Active',
-      };
-
+      console.log('Creating student', payload);
       await this.studentsService.createStudent(payload);
-
-      // after success, go back to list
+      // Navigate back to student list after creation
       this.router.navigate(['/students']);
     } catch (error) {
-      console.error(error);
+      console.error('Error creating student:', error);
     }
+  }
+
+  public back(): void {
+    this.router.navigate(['/students']);
   }
 }
